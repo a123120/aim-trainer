@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101319">
+<title>准点 · 瞄准训练</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #101319; --panel: #171b24; --line: #2b3443;
+    --text: #f1f4f9; --muted: #a5aec1; --mint: #b9f878;
+    font: 14px/1.5 Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); background: var(--bg); }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+    outline: 2px solid var(--mint); outline-offset: 3px;
+  }
+  [hidden] { display: none !important; }
+  .wrap { width: min(1320px, 100%); padding: 0 32px; margin: auto; }
+  .top { border-bottom: 1px solid var(--line); background: #141820; }
+  .top .wrap { min-height: 67px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 11px; font-size: 17px; font-weight: 800; }
+  .mark { width: 29px; height: 29px; border: 1px solid #638847; border-radius: 8px; display: grid; place-items: center; color: var(--mint); font-size: 20px; line-height: 1; }
+  .chip { color: var(--muted); font-size: 12px; }
+  main.wrap { padding-top: 30px; padding-bottom: 26px; }
+  .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 24px; margin-bottom: 22px; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(25px, 4vw, 35px); letter-spacing: -.05em; line-height: 1.2; }
+  .intro p, .description { color: var(--muted); }
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 17px; }
+  .tab { display: flex; align-items: center; gap: 9px; text-align: left; min-height: 49px; padding: 8px 12px; background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 9px; font-weight: 700; }
+  .tab:hover { color: var(--text); background: #202634; }
+  .tab[aria-pressed="true"] { color: var(--mint); background: #202b22; border-color: #546d46; }
+  .tab i { font-size: 20px; font-style: normal; line-height: 1; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; align-items: start; gap: 15px; }
+  .stack { min-width: 0; display: grid; gap: 13px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .arena-top, .arena-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 47px; padding: 8px 13px; }
+  .arena-top h2 { font-size: 15px; }
+  .arena-bottom { color: var(--muted); font-size: 11px; }
+  .status { color: var(--muted); font-size: 11px; display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #737d93; }
+  .status[data-active="true"]::before { background: var(--mint); box-shadow: 0 0 8px #b9f87675; }
+  .view { position: relative; aspect-ratio: 16/9; overflow: hidden; background: #1b2344; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  canvas[data-running="true"] { cursor: crosshair; }
+  canvas[data-locked="true"] { cursor: none; }
+  .overlay { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 12px; background: #080c1b77; }
+  .dialog { width: min(340px, 100%); padding: clamp(9px, 2.2vw, 23px); border: 1px solid #ffffff29; border-radius: 14px; background: #111624f0; box-shadow: 0 14px 42px #090c1770; }
+  .dialog h3 { margin: 0 0 5px; font-size: clamp(16px, 2.6vw, 26px); line-height: 1.15; }
+  .dialog p { color: var(--muted); font-size: 12px; margin: 0 auto 14px; }
+  .primary, .plain { border-radius: 7px; font-weight: 750; }
+  .primary { padding: 9px 20px; background: var(--mint); border: 1px solid var(--mint); color: #172111; }
+  .primary:hover { background: #cefba5; }
+  .plain { padding: 6px 10px; background: #202634; border: 1px solid #394459; color: var(--text); white-space: nowrap; }
+  .plain:hover { background: #2a3449; }
+  .feedback { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); padding: 4px 10px; border-radius: 5px; background: #0f1528e8; color: #dce9ff; font-size: 11px; text-align: center; pointer-events: none; white-space: nowrap; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; }
+  .stat { padding: 11px 13px; }
+  .stat + .stat { border-left: 1px solid var(--line); }
+  .stat span { display: block; color: var(--muted); font-size: 11px; }
+  .stat strong { display: block; margin-top: 2px; font-size: clamp(15px, 2.4vw, 25px); line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stat:first-child strong { color: var(--mint); }
+  .settings { padding: 14px; }
+  .settings h2, .rounds h2 { font-size: 14px; }
+  .settings h2 { margin-bottom: 11px; }
+  .field { display: block; margin-bottom: 12px; }
+  .field > label, .caption { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 12px; font-weight: 650; }
+  .caption output { color: var(--mint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  input[type="number"], select { min-width: 0; width: 100%; color: var(--text); background: #11151f; border: 1px solid #364154; border-radius: 6px; padding: 6px 7px; }
+  input[type="range"] { width: 100%; margin: 4px 0 0; accent-color: var(--mint); cursor: pointer; }
+  .readout { display: flex; justify-content: space-between; gap: 8px; margin: -2px 0 12px; padding: 6px 8px; background: #11151f; border-radius: 5px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .note { color: var(--muted); font-size: 11px; line-height: 1.65; }
+  .divider { height: 1px; background: var(--line); margin: 10px 0 12px; }
+  .rounds { padding: 10px 13px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  .history { display: flex; flex-wrap: wrap; gap: 5px; }
+  .history span { background: #252d3c; padding: 2px 7px; border-radius: 4px; color: #dbe4f5; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .reaction { position: absolute; inset: 0; width: 100%; border: 0; display: grid; place-content: center; gap: 5px; background: #273760; color: white; text-align: center; touch-action: manipulation; user-select: none; padding: 12px; }
+  .reaction strong { font-size: clamp(22px, 5vw, 44px); line-height: 1.15; }
+  .reaction span { font-size: clamp(10px, 2vw, 14px); }
+  .reaction[data-phase="waiting"] { background: #a42b47; }
+  .reaction[data-phase="go"] { background: #a3ec65; color: #121f0e; }
+  .reaction[data-phase="early"] { background: #5f386b; }
+  .reaction[data-phase="hit"], .reaction[data-phase="done"] { background: #234e62; }
+  .reaction:focus-visible { outline-offset: -4px; }
+  .foot { margin-top: 14px; color: var(--muted); font-size: 11px; }
+  .foot a { color: #c7d3e8; text-underline-offset: 2px; }
+  .view:fullscreen { width: 100%; height: 100%; display: grid; place-items: center; background: #080b13; }
+  .view:fullscreen .stage { position: relative; width: min(100vw, 177.7778vh); aspect-ratio: 16/9; }
+  .stage { position: relative; width: 100%; height: 100%; }
+  .view:fullscreen .stage { height: auto; }
+  @media (max-width: 840px) {
+    .wrap { padding-left: 18px; padding-right: 18px; }
+    .layout { grid-template-columns: minmax(0, 1fr) 225px; gap: 10px; }
+    .settings { padding: 11px; }
+  }
+  @media (max-width: 680px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .tabs { gap: 5px; }
+    .tab { font-size: 12px; justify-content: center; gap: 4px; padding: 6px 3px; min-height: 42px; }
+    .tab i { font-size: 15px; }
+    .wrap { padding-left: 10px; padding-right: 10px; }
+    main.wrap { padding-top: 20px; }
+    .dialog p { margin-bottom: 8px; }
+    .dialog .primary { padding: 5px 11px; }
+    .stat { padding: 9px 6px; }
+    .arena-bottom { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="mark" aria-hidden="true">⌖</span> 准点</div>
+    <div class="chip">单人训练 · 可离线使用</div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <h1>瞄准训练场</h1>
+    <p>点靶、定位、跟枪和变色反应</p>
+  </div>
+  <nav class="tabs" aria-label="训练模式">
+    <button class="tab" data-mode="balls" aria-pressed="true"><i aria-hidden="true">⊙</i>小球点击</button>
+    <button class="tab" data-mode="flick" aria-pressed="false"><i aria-hidden="true">↗</i>一次定位</button>
+    <button class="tab" data-mode="track" aria-pressed="false"><i aria-hidden="true">◎</i>跟枪测试</button>
+    <button class="tab" data-mode="reaction" aria-pressed="false"><i aria-hidden="true">ϟ</i>反应测试</button>
+  </nav>
+  <div class="layout">
+    <div class="stack">
+      <section class="panel" aria-labelledby="mode-title">
+        <div class="arena-top">
+          <h2 id="mode-title">小球点击</h2>
+          <span id="status" class="status">准备中</span>
+        </div>
+        <div class="view" id="view">
+          <div class="stage">
+            <canvas id="arena" aria-label="三维小球训练区域"></canvas>
+            <div id="overlay" class="overlay">
+              <div class="dialog">
+                <h3 id="overlay-title">小球点击</h3>
+                <p id="overlay-message"></p>
+                <button id="start" class="primary">开始训练</button>
+              </div>
+            </div>
+            <div id="feedback" class="feedback" hidden></div>
+            <button id="reaction" class="reaction" hidden>
+              <strong id="reaction-title"></strong>
+              <span id="reaction-hint"></span>
+            </button>
+          </div>
+        </div>
+        <div class="arena-bottom">
+          <span id="help"></span>
+          <button id="fullscreen" class="plain">全屏</button>
+          <button id="aim-reset" class="plain" hidden>结束本轮</button>
+          <button id="reaction-reset" class="plain" hidden>重新测试</button>
+        </div>
+      </section>
+      <section id="stats" class="stats panel" aria-label="本轮统计">
+        <div class="stat"><span></span><strong></strong></div>
+        <div class="stat"><span></span><strong></strong></div>
+        <div class="stat"><span></span><strong></strong></div>
+        <div class="stat"><span></span><strong></strong></div>
+      </section>
+      <section id="rounds" class="rounds panel" hidden>
+        <h2>单次成绩</h2><div id="history" class="history"></div>
+      </section>
+    </div>
+    <aside class="panel settings" aria-labelledby="settings-title">
+      <h2 id="settings-title">训练设置</h2>
+      <div id="aim-settings">
+        <div class="pair">
+          <div class="field"><label for="sensitivity">端游瓦灵敏度</label><input id="sensitivity" type="number" min="0.001" max="10" step="any" value="0.35" inputmode="decimal"></div>
+          <div class="field"><label for="dpi">鼠标 DPI</label><input id="dpi" type="number" min="50" max="50000" step="any" value="800" inputmode="numeric"></div>
+        </div>
+        <div class="readout"><span id="edpi"></span><span id="cm"></span></div>
+        <div class="field">
+          <label for="input-mode">操作方式</label>
+          <select id="input-mode"><option value="lock">锁定鼠标（视角移动）</option><option value="cursor">自由光标（可触屏点靶）</option></select>
+        </div>
+        <p class="note" id="input-note"></p>
+        <div class="divider"></div>
+        <div class="field">
+          <label class="caption" for="size">球直径 <output id="size-value"></output></label>
+          <input id="size" type="range" min="0.20" max="1.60" step="0.05" value="0.85">
+        </div>
+        <div class="field">
+          <label class="caption" for="distance">球靶距离 <output id="distance-value"></output></label>
+          <input id="distance" type="range" min="4" max="26" step="1" value="9">
+        </div>
+        <div id="speed-field" class="field" hidden>
+          <label class="caption" for="speed">移动速度 <output id="speed-value"></output></label>
+          <input id="speed" type="range" min="0.5" max="2" step="0.1" value="1">
+        </div>
+        <div id="duration-field" class="field">
+          <label for="duration">每轮时长</label>
+          <select id="duration"><option value="15">15 秒</option><option value="30" selected>30 秒</option><option value="60">60 秒</option></select>
+        </div>
+        <div id="trials-field" class="field" hidden>
+          <label for="trials">定位次数</label>
+          <select id="trials"><option value="5">5 次</option><option value="10" selected>10 次</option><option value="20">20 次</option></select>
+        </div>
+        <p class="note">球直径与距离独立设定，距离越远，球看起来越小。结束本轮后可调整设置。</p>
+      </div>
+      <div id="reaction-settings" hidden>
+        <div class="field">
+          <label for="reaction-count">测试次数</label>
+          <select id="reaction-count"><option value="5" selected>5 次</option><option value="10">10 次</option><option value="20">20 次</option></select>
+        </div>
+        <p class="note">等待红色区域随机变绿，再尽快点击或轻触。抢点单独计数，平均值只计算有效成绩。屏幕刷新和设备延迟会影响读数。</p>
+      </div>
+    </aside>
+  </div>
+  <p class="foot">玩法与换算参考 <a href="https://aimlabs.com/articles/aimlabs/" target="_blank" rel="noopener">Aimlabs 训练</a> · <a href="https://aimlabs.com/mouse-sensitivity-converter" target="_blank" rel="noopener">灵敏度换算</a> · <a href="https://humanbenchmark.com/tests/reactiontime" target="_blank" rel="noopener">Human Benchmark</a></p>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const canvas = el('arena');
+const ctx = canvas.getContext('2d', { alpha: false });
+const view = el('view');
+const startButton = el('start');
+const reactionButton = el('reaction');
+const settings = {
+  sensitivity: el('sensitivity'), dpi: el('dpi'), input: el('input-mode'),
+  size: el('size'), distance: el('distance'), speed: el('speed'),
+  duration: el('duration'), trials: el('trials'), reactionCount: el('reaction-count')
+};
+const modes = {
+  balls: {
+    title: '小球点击', description: '尽快点掉三个随机出现的球靶。',
+    labels: ['命中数', '命中率', '剩余时间', '空点']
+  },
+  flick: {
+    title: '一次定位', description: '先点击中心点，再甩向球靶。一发一靶。',
+    labels: ['平均定位', '首次命中率', '已完成', '最快定位']
+  },
+  track: {
+    title: '跟枪测试', description: '用准星跟住移动小球，无需按住鼠标。',
+    labels: ['跟枪率', '在靶时长', '剩余时间', '最长连续']
+  },
+  reaction: {
+    title: '反应测试', description: '等画面变绿，立刻点击。',
+    labels: ['平均反应', '最快反应', '有效次数', '抢点']
+  }
+};
+const statCards = [...document.querySelectorAll('.stat')];
+const TAU = Math.PI * 2;
+const DEGREE = Math.PI / 180;
+const VALORANT_YAW = 0.07;
+const HORIZONTAL_FOV = 103 * DEGREE;
+const FOCAL_RATIO = 0.5 / Math.tan(HORIZONTAL_FOV / 2);
+const useTouch = matchMedia('(pointer: coarse)').matches;
+const storageKey = 'zhundian-settings-v1';
+const number = key => Number(settings[key].value);
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const random = (min, max) => min + Math.random() * (max - min);
+const average = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+const ms = value => Number.isFinite(value) ? Math.round(value) + ' ms' : '—';
+const pct = (part, total) => total ? Math.round(100 * part / total) + '%' : '—';
+const seconds = value => value.toFixed(1) + ' s';
+const center = {x: 0, y: 0, z: 7, radius: 0.21, center: true};
+const pointer = {x: 0, y: 0, active: false};
+let mode = 'balls';
+let state = 'ready';
+let lockKind = '';
+let opening = false;
+let startPending = false;
+let generation = 0;
+let width = 0;
+let height = 0;
+let yaw = 0;
+let pitch = 0;
+let basis;
+let targets = [];
+let feedbackUntil = 0;
+let dirty = true;
+let round;
+let reaction;
+let reactionFrame = 0;
+let keyboardReaction = false;
+
+function restoreSettings() {
+  if (useTouch) settings.input.value = 'cursor';
+  try {
+    const previous = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    for (const [key, input] of Object.entries(settings)) {
+      if (previous[key] !== undefined) input.value = previous[key];
+    }
+  } catch {}
+  if (!settings.input.value) settings.input.value = useTouch ? 'cursor' : 'lock';
+  normalizeNumber('sensitivity', 0.35);
+  normalizeNumber('dpi', 800);
+}
+
+function normalizeNumber(key, fallback) {
+  const input = settings[key];
+  if (!input.value || !Number.isFinite(number(key))) input.value = fallback;
+  input.value = clamp(number(key), Number(input.min), Number(input.max));
+}
+
+function saveSettings() {
+  try {
+    const data = Object.fromEntries(Object.entries(settings).map(([key, input]) => [key, input.value]));
+    localStorage.setItem(storageKey, JSON.stringify(data));
+  } catch {}
+}
+
+function showSettings() {
+  const reactionMode = mode === 'reaction';
+  const enabled = !opening && state !== 'active' && state !== 'paused';
+  el('aim-reset').hidden = reactionMode || state !== 'paused';
+  el('aim-settings').hidden = reactionMode;
+  el('reaction-settings').hidden = !reactionMode;
+  el('speed-field').hidden = mode !== 'track';
+  el('duration-field').hidden = mode === 'flick';
+  el('trials-field').hidden = mode !== 'flick';
+  for (const [key, input] of Object.entries(settings)) {
+    input.disabled = key === 'reactionCount'
+      ? reaction.values.length > 0 || ['waiting', 'go'].includes(reaction.phase)
+      : !enabled;
+  }
+  const sensitivity = number('sensitivity');
+  const dpi = number('dpi');
+  el('edpi').textContent = sensitivity && dpi ? 'eDPI ' + +(sensitivity * dpi).toFixed(2) : 'eDPI —';
+  el('cm').textContent = sensitivity && dpi
+    ? (360 * 2.54 / (VALORANT_YAW * sensitivity * dpi)).toFixed(2) + ' cm/360°'
+    : '— cm/360°';
+  el('size-value').textContent = number('size').toFixed(2) + ' m';
+  el('distance-value').textContent = number('distance') + ' m';
+  el('speed-value').textContent = number('speed').toFixed(1) + '×';
+  const inputNote = settings.input.value === 'lock'
+    ? '填入《无畏契约》端游腰射灵敏度。显示“原始输入”时按同一角度公式转动，建议浏览器缩放设为 100%。'
+    : '直接把鼠标移到球上。触屏可以点靶，跟枪时按住并滑动。';
+  el('input-note').textContent = inputNote;
+  if (mode !== 'reaction') {
+    el('help').textContent = settings.input.value === 'lock' ? '移动鼠标瞄准 · Esc 暂停' : '直接指向球靶 · Esc 暂停';
+  }
+}
+
+function setStatus(message, active = false) {
+  const status = el('status');
+  status.textContent = message;
+  status.dataset.active = active;
+}
+
+function overlay(title, message, button) {
+  el('overlay-title').textContent = title;
+  el('overlay-message').textContent = message;
+  startButton.textContent = button;
+  el('overlay').hidden = false;
+}
+
+function setFeedback(text, duration = 850) {
+  const feedback = el('feedback');
+  feedback.textContent = text;
+  feedback.hidden = !text;
+  feedbackUntil = duration ? performance.now() + duration : 0;
+}
+
+function renderStats() {
+  let values;
+  if (mode === 'reaction') {
+    const times = reaction.values;
+    values = [ms(average(times)), ms(Math.min(...times)), times.length + ' / ' + number('reactionCount'), reaction.early];
+  } else if (mode === 'flick') {
+    values = [ms(average(round.times)), pct(round.hits, round.attempts), round.attempts + ' / ' + number('trials'), ms(Math.min(...round.times))];
+  } else if (mode === 'track') {
+    values = [pct(round.on, round.elapsed), seconds(round.on), Math.ceil(remaining()) + ' s', seconds(round.longest)];
+  } else {
+    values = [round.hits, pct(round.hits, round.attempts), Math.ceil(remaining()) + ' s', round.attempts - round.hits];
+  }
+  statCards.forEach((card, index) => {
+    const label = card.firstElementChild;
+    const value = card.lastElementChild;
+    const labelText = modes[mode].labels[index];
+    const valueText = String(values[index]);
+    if (label.textContent !== labelText) label.textContent = labelText;
+    if (value.textContent !== valueText) value.textContent = valueText;
+  });
+}
+
+function renderHistory(results) {
+  el('rounds').hidden = !results.length;
+  el('history').replaceChildren(...results.map((time, index) => {
+    const tag = document.createElement('span');
+    tag.textContent = (index + 1) + ' · ' + (time === null ? '未命中' : ms(time));
+    return tag;
+  }));
+}
+
+function resetAim() {
+  round = {attempts: 0, hits: 0, times: [], results: [], elapsed: 0, frame: 0,
+    on: 0, streak: 0, longest: 0, phase: 'center', signal: 0, nextCenter: 0};
+  yaw = 0;
+  pitch = 0;
+  updateBasis();
+  pointer.active = false;
+  targets = [];
+  preview();
+}
+
+function ballPosition(x, y) {
+  const distance = number('distance');
+  const scale = distance / Math.hypot(x, y, 1);
+  return {x: x * scale, y: y * scale, z: scale, radius: number('size') / 2};
+}
+
+function preview() {
+  if (mode === 'balls') targets = [ballPosition(-0.48, 0.20), ballPosition(0.17, 0.31), ballPosition(0.46, -0.24)];
+  if (mode === 'flick') targets = [center, ballPosition(0.55, 0.17)];
+  if (mode === 'track') targets = [ballPosition(0.26, 0.14)];
+  dirty = true;
+}
+
+function chooseMode(next) {
+  generation++;
+  opening = false;
+  startPending = false;
+  state = 'ready';
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+  lockKind = '';
+  startButton.disabled = false;
+  delete startButton.dataset.fallback;
+  canvas.dataset.locked = false;
+  canvas.dataset.running = false;
+  mode = next;
+  document.querySelectorAll('[data-mode]').forEach(button => {
+    button.setAttribute('aria-pressed', button.dataset.mode === mode);
+  });
+  const isReaction = mode === 'reaction';
+  canvas.hidden = isReaction;
+  reactionButton.hidden = !isReaction;
+  el('reaction-reset').hidden = !isReaction;
+  el('fullscreen').hidden = isReaction || !view.requestFullscreen;
+  el('mode-title').textContent = modes[mode].title;
+  el('overlay').hidden = isReaction;
+  setFeedback('');
+  renderHistory([]);
+  resetReaction();
+  resetAim();
+  if (isReaction) {
+    el('help').textContent = '鼠标点击、触屏或聚焦后按空格';
+  } else {
+    setStatus('等待开始');
+    overlay(modes[mode].title, modes[mode].description, '开始训练');
+  }
+  showSettings();
+  renderStats();
+}
+
+function remaining() {
+  return Math.max(0, number('duration') - round.elapsed);
+}
+
+function updateBasis() {
+  const sy = Math.sin(yaw), cy = Math.cos(yaw);
+  const sp = Math.sin(pitch), cp = Math.cos(pitch);
+  basis = {
+    right: {x: cy, y: 0, z: -sy},
+    up: {x: -sy * sp, y: cp, z: -cy * sp},
+    forward: {x: sy * cp, y: sp, z: cy * cp}
+  };
+  dirty = true;
+}
+
+function dot(a, b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+function camera(point) {
+  return {x: dot(point, basis.right), y: dot(point, basis.up), z: dot(point, basis.forward)};
+}
+
+function project(point) {
+  const focal = width * FOCAL_RATIO;
+  return {x: width / 2 + point.x / point.z * focal, y: height / 2 - point.y / point.z * focal};
+}
+
+function resize() {
+  const bounds = el('view').querySelector('.stage').getBoundingClientRect();
+  width = bounds.width;
+  height = bounds.height;
+  const scale = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  dirty = true;
+}
+
+function segment(start, end) {
+  let a = camera(start);
+  let b = camera(end);
+  const near = 0.15;
+  if (a.z < near && b.z < near) return;
+  if (a.z < near) [a, b] = [b, a];
+  if (b.z < near) {
+    const t = (near - a.z) / (b.z - a.z);
+    b = {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: near};
+  }
+  const p = project(a);
+  const q = project(b);
+  ctx.moveTo(p.x, p.y);
+  ctx.lineTo(q.x, q.y);
+}
+
+function room() {
+  const horizon = ctx.createLinearGradient(0, 0, 0, height);
+  horizon.addColorStop(0, '#18203a');
+  horizon.addColorStop(0.58, '#253557');
+  horizon.addColorStop(1, '#101b33');
+  ctx.fillStyle = horizon;
+  ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = '#718ac034';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let n = -60; n <= 60; n += 4) {
+    segment({x:n, y:-5, z:-60}, {x:n, y:-5, z:60});
+    segment({x:-60, y:-5, z:n}, {x:60, y:-5, z:n});
+  }
+  for (let x = -64; x <= 64; x += 8) {
+    segment({x, y:-5, z:32}, {x, y:28, z:32});
+  }
+  for (let y = -5; y <= 28; y += 4) {
+    segment({x:-64, y, z:32}, {x:64, y, z:32});
+  }
+  ctx.stroke();
+}
+
+function rayFromScreen(x, y) {
+  const focal = width * FOCAL_RATIO;
+  const side = (x - width / 2) / focal;
+  const vertical = (height / 2 - y) / focal;
+  const d = Math.hypot(side, vertical, 1);
+  return {
+    x: (basis.forward.x + side * basis.right.x + vertical * basis.up.x) / d,
+    y: (basis.forward.y + side * basis.right.y + vertical * basis.up.y) / d,
+    z: (basis.forward.z + side * basis.right.z + vertical * basis.up.z) / d
+  };
+}
+
+function targetAt(x, y) {
+  const ray = rayFromScreen(x, y);
+  let nearest = Infinity;
+  let hit = null;
+  for (const target of targets) {
+    const along = dot(ray, target);
+    const perpendicularSq = dot(target, target) - along * along;
+    if (along <= 0 || perpendicularSq > target.radius ** 2) continue;
+    const entry = along - Math.sqrt(target.radius ** 2 - perpendicularSq);
+    if (entry < nearest) {
+      nearest = entry;
+      hit = target;
+    }
+  }
+  return hit;
+}
+
+// The tangent cone of a sphere projects to an ellipse off the camera axis.
+function projectedSphere(p, radius) {
+  const planar = Math.hypot(p.x, p.y);
+  const denominator = p.z ** 2 - radius ** 2;
+  const focal = width * FOCAL_RATIO;
+  return {
+    x: width / 2 + focal * p.x * p.z / denominator,
+    y: height / 2 - focal * p.y * p.z / denominator,
+    major: focal * radius * Math.sqrt(denominator + planar ** 2) / denominator,
+    minor: focal * radius / Math.sqrt(denominator),
+    angle: Math.atan2(-p.y, p.x)
+  };
+}
+
+function drawBall(target, highlighted) {
+  const p = camera(target);
+  if (p.z <= target.radius + 0.05) return;
+  const b = projectedSphere(p, target.radius);
+  if (b.x + b.major < 0 || b.x - b.major > width ||
+      b.y + b.major < 0 || b.y - b.major > height) return;
+  ctx.save();
+  ctx.translate(b.x, b.y);
+  ctx.rotate(b.angle);
+  ctx.scale(b.major, b.minor);
+  const gradient = ctx.createRadialGradient(-0.29, -0.36, 0.04, 0, 0, 1.03);
+  gradient.addColorStop(0, target.center || highlighted ? '#f1ffd2' : '#ffe5ec');
+  gradient.addColorStop(0.39, target.center || highlighted ? '#bdfb79' : '#ff91b0');
+  gradient.addColorStop(1, target.center || highlighted ? '#4b8e37' : '#bf3266');
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(0, 0, 1, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+function crosshair(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-9, 0); ctx.lineTo(-4, 0);
+  ctx.moveTo(4, 0); ctx.lineTo(9, 0);
+  ctx.moveTo(0, -9); ctx.lineTo(0, -4);
+  ctx.moveTo(0, 4); ctx.lineTo(0, 9);
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#10151a';
+  ctx.stroke();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#e1ffbe';
+  ctx.stroke();
+  ctx.fillStyle = '#e1ffbe';
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+}
+
+function draw(highlighted) {
+  if (!width || !height) return;
+  room();
+  const ordered = [...targets].sort((a,b) => dot(b, basis.forward) - dot(a, basis.forward));
+  for (const target of ordered) drawBall(target, highlighted && target === targets[0]);
+  if (state === 'active' && settings.input.value === 'lock') crosshair(width / 2, height / 2);
+  dirty = false;
+}
+
+function randomBall(existing = []) {
+  let ball;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    ball = ballPosition(random(-0.75, 0.75), random(-0.36, 0.36));
+    if (existing.every(other => Math.hypot(ball.x - other.x, ball.y - other.y, ball.z - other.z) > ball.radius + other.radius + 0.14)) return ball;
+  }
+  return ball;
+}
+
+function flickBall() {
+  const angle = random(0, TAU);
+  const offset = random(0.32, 0.72);
+  return ballPosition(Math.cos(angle) * offset, Math.sin(angle) * offset * 0.56);
+}
+
+function trackBall(elapsed) {
+  const t = elapsed * number('speed');
+  return ballPosition(0.56 * Math.sin(t * 1.08) + 0.13 * Math.sin(t * 2.81),
+    0.23 * Math.sin(t * 1.69 + 0.55) + 0.07 * Math.cos(t * 3.17));
+}
+
+function beginAim(now) {
+  startPending = false;
+  if (state !== 'paused') {
+    resetAim();
+    if (mode === 'balls') {
+      targets = [];
+      for (let i = 0; i < 3; i++) targets.push(randomBall(targets));
+    }
+    if (mode === 'flick') targets = [center];
+    if (mode === 'track') targets = [trackBall(0)];
+    renderHistory([]);
+  }
+  state = 'active';
+  round.frame = now;
+  el('overlay').hidden = true;
+  canvas.dataset.running = true;
+  canvas.dataset.locked = Boolean(lockKind);
+  if (mode === 'flick' && round.phase === 'center') setFeedback('点击中心点，呼出球靶', 0);
+  setStatus(lockKind === 'raw' ? '训练中 · 原始输入' : lockKind === 'adjusted' ? '训练中 · 系统鼠标输入' : '训练中 · 自由光标', true);
+  showSettings();
+  dirty = true;
+}
+
+async function activate() {
+  if (opening || startPending || state === 'active' || mode === 'reaction') return;
+  if (settings.input.value === 'cursor') {
+    startPending = true;
+    return;
+  }
+  if (typeof canvas.requestPointerLock !== 'function') {
+    lockFailure();
+    return;
+  }
+  opening = true;
+  const request = ++generation;
+  startButton.disabled = true;
+  showSettings();
+  try {
+    // The promise resolves after the browser has granted the requested lock.
+    const raw = canvas.requestPointerLock({unadjustedMovement: true});
+    if (!raw || typeof raw.then !== 'function') {
+      // Older implementations may ignore the options object.
+      lockKind = 'adjusted';
+      return;
+    }
+    await raw;
+    if (request !== generation) {
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      return;
+    }
+    lockKind = 'raw';
+  } catch (error) {
+    if (request !== generation) return;
+    if (!['NotSupportedError', 'TypeError'].includes(error.name)) {
+      lockFailure();
+      return;
+    }
+    try {
+      const adjusted = canvas.requestPointerLock();
+      if (!adjusted || typeof adjusted.then !== 'function') return;
+      await adjusted;
+      if (request !== generation) return;
+      lockKind = 'adjusted';
+    } catch {
+      if (request === generation) lockFailure();
+      return;
+    }
+  }
+  if (request === generation) lockReady();
+}
+
+function lockReady() {
+  if (!opening || document.pointerLockElement !== canvas || mode === 'reaction') return;
+  opening = false;
+  startButton.disabled = false;
+  startPending = true;
+}
+
+function lockFailure() {
+  opening = false;
+  startButton.disabled = false;
+  lockKind = '';
+  showSettings();
+  setStatus('鼠标锁定失败');
+  overlay('未能锁定鼠标', '请重试，或按「切换自由光标」直接开始本轮。', '切换自由光标');
+  startButton.dataset.fallback = 'true';
+}
+
+function pauseAim() {
+  if (state !== 'active') return;
+  state = 'paused';
+  lockKind = '';
+  canvas.dataset.locked = false;
+  canvas.dataset.running = false;
+  pointer.active = false;
+  if (mode === 'flick' && round.phase !== 'center') {
+    yaw = 0;
+    pitch = 0;
+    updateBasis();
+    round.phase = 'center';
+    targets = [center];
+  }
+  setStatus('已暂停');
+  setFeedback('');
+  overlay('训练暂停', '继续训练，或结束本轮来调整设置。', '继续训练');
+  showSettings();
+  dirty = true;
+}
+
+function finishAim() {
+  state = 'done';
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+  lockKind = '';
+  canvas.dataset.locked = false;
+  canvas.dataset.running = false;
+  setStatus('本轮结束');
+  setFeedback('');
+  const message = mode === 'flick'
+    ? '平均定位 ' + ms(average(round.times)) + ' · 命中率 ' + pct(round.hits, round.attempts)
+    : mode === 'track'
+      ? '跟枪率 ' + pct(round.on, round.elapsed) + ' · 在靶 ' + seconds(round.on)
+      : '命中 ' + round.hits + ' 个 · 命中率 ' + pct(round.hits, round.attempts);
+  overlay('本轮完成', message, '再来一轮');
+  renderStats();
+  showSettings();
+  dirty = true;
+}
+
+function registerAimClick(event) {
+  if (state !== 'active' || event.button !== 0 || mode === 'track') return;
+  if (settings.input.value === 'lock' && document.pointerLockElement !== canvas) return;
+  if (mode === 'flick' && round.phase === 'transition') return;
+  const locked = document.pointerLockElement === canvas;
+  const bounds = canvas.getBoundingClientRect();
+  const target = targetAt(locked ? width / 2 : event.clientX - bounds.left,
+    locked ? height / 2 : event.clientY - bounds.top);
+  if (mode === 'flick') {
+    if (round.phase === 'center') {
+      if (target !== center) return;
+      targets = [flickBall()];
+      round.phase = 'presenting';
+      dirty = true;
+      setFeedback('');
+      return;
+    }
+    if (round.phase !== 'target') return;
+    round.attempts++;
+    const time = Math.max(0, eventTime(event) - round.signal);
+    round.results.push(target ? time : null);
+    if (target) {
+      round.hits++;
+      round.times.push(time);
+    }
+    renderHistory(round.results);
+    renderStats();
+    if (round.attempts >= number('trials')) {
+      finishAim();
+      return;
+    }
+    setFeedback(target ? ms(time) : '未命中');
+    targets = [];
+    round.phase = 'transition';
+    round.nextCenter = performance.now() + 260;
+  } else {
+    round.attempts++;
+    if (target) {
+      round.hits++;
+      const index = targets.indexOf(target);
+      targets[index] = randomBall(targets);
+    }
+    setFeedback(target ? '+1' : '未命中', 300);
+    renderStats();
+  }
+  dirty = true;
+}
+
+function updateAim(now) {
+  const previous = round.elapsed;
+  const passed = Math.max(0, (now - round.frame) / 1000);
+  round.frame = now;
+  let highlighted = false;
+  if (mode === 'flick') {
+    if (round.phase === 'transition' && now >= round.nextCenter) {
+      targets = [center];
+      round.phase = 'center';
+      dirty = true;
+      setFeedback('回到中心，点击下一靶', 0);
+    }
+    if (round.phase === 'presenting') {
+      round.signal = performance.now();
+      round.phase = 'target';
+    }
+  } else {
+    round.elapsed = Math.min(number('duration'), previous + passed);
+    if (mode === 'track') {
+      const locked = document.pointerLockElement === canvas;
+      // Integrate the last displayed ball position, so a new position is only scored once displayed.
+      const wasOn = (locked || pointer.active) &&
+        Boolean(targetAt(locked ? width / 2 : pointer.x, locked ? height / 2 : pointer.y));
+      if (wasOn) {
+        const sample = Math.min(0.1, round.elapsed - previous);
+        round.on += sample;
+        round.streak += sample;
+        round.longest = Math.max(round.longest, round.streak);
+      } else {
+        round.streak = 0;
+      }
+      targets = [trackBall(round.elapsed)];
+      highlighted = (locked || pointer.active) &&
+        Boolean(targetAt(locked ? width / 2 : pointer.x, locked ? height / 2 : pointer.y));
+      dirty = true;
+    }
+    if (remaining() === 0) finishAim();
+    else renderStats();
+  }
+  return highlighted;
+}
+
+function eventTime(event) {
+  const now = performance.now();
+  const stamp = event.timeStamp;
+  return stamp > 0 && stamp <= now ? stamp : now;
+}
+
+function resetReaction() {
+  cancelAnimationFrame(reactionFrame);
+  reaction = {phase: 'ready', values: [], early: 0, shown: 0, deadline: 0};
+  if (mode !== 'reaction') return;
+  renderHistory([]);
+  showReaction('ready', '点击开始', '等区域变绿再点。每轮 ' + number('reactionCount') + ' 次。');
+}
+
+function showReaction(phase, title, hint) {
+  reaction.phase = phase;
+  reactionButton.dataset.phase = phase;
+  el('reaction-title').textContent = title;
+  el('reaction-hint').textContent = hint;
+  const status = {ready: '等待开始', waiting: '等待变色', go: '现在点击', early: '抢点', hit: '已记录', done: '本轮结束'};
+  setStatus(status[phase], phase === 'waiting' || phase === 'go');
+  showSettings();
+  renderStats();
+}
+
+function scheduleReaction() {
+  const count = reaction.values.length + 1;
+  showReaction('waiting', '等绿色', '第 ' + count + ' / ' + number('reactionCount') + ' 次');
+  reaction.deadline = performance.now() + random(1400, 3900);
+  function tick() {
+    if (mode !== 'reaction' || reaction.phase !== 'waiting') return;
+    if (performance.now() < reaction.deadline) {
+      reactionFrame = requestAnimationFrame(tick);
+      return;
+    }
+    reaction.shown = performance.now();
+    showReaction('go', '现在点！', '立刻点击这个区域');
+  }
+  reactionFrame = requestAnimationFrame(tick);
+}
+
+function actionReaction(event) {
+  if (mode !== 'reaction') return;
+  if (reaction.phase === 'waiting' || (reaction.phase === 'go' && eventTime(event) < reaction.shown)) {
+    cancelAnimationFrame(reactionFrame);
+    reaction.early++;
+    showReaction('early', '点早了', '这次不计成绩。点击重试。');
+    return;
+  }
+  if (reaction.phase === 'go') {
+    const time = eventTime(event) - reaction.shown;
+    reaction.values.push(time);
+    renderHistory(reaction.values);
+    if (reaction.values.length >= number('reactionCount')) {
+      showReaction('done', '平均 ' + ms(average(reaction.values)), '最后一次 ' + ms(time) + ' · 点击再测一轮');
+    } else {
+      showReaction('hit', ms(time), '点击继续下一次');
+    }
+    return;
+  }
+  if (reaction.phase === 'done') resetReaction();
+  scheduleReaction();
+}
+
+document.querySelectorAll('[data-mode]').forEach(button => {
+  button.addEventListener('click', () => {
+    if (button.dataset.mode === mode) return;
+    if (lockKind) document.exitPointerLock();
+    chooseMode(button.dataset.mode);
+  });
+});
+startButton.addEventListener('click', () => {
+  if (startButton.dataset.fallback === 'true') {
+    delete startButton.dataset.fallback;
+    settings.input.value = 'cursor';
+    showSettings();
+    saveSettings();
+  }
+  activate();
+});
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === canvas && opening) {
+    if (lockKind) lockReady();
+  } else if (document.pointerLockElement !== canvas && state === 'active' && lockKind) {
+    pauseAim();
+  }
+});
+document.addEventListener('pointerlockerror', () => {
+  if (opening && lockKind === 'adjusted') lockFailure();
+});
+document.addEventListener('mousemove', event => {
+  if (state !== 'active' || document.pointerLockElement !== canvas) return;
+  const anglePerCount = VALORANT_YAW * number('sensitivity') * DEGREE;
+  yaw = (yaw + event.movementX * anglePerCount) % TAU;
+  pitch = clamp(pitch - event.movementY * anglePerCount, -89 * DEGREE, 89 * DEGREE);
+  updateBasis();
+});
+function movePointer(event) {
+  if (settings.input.value !== 'cursor') return;
+  if (event.pointerType === 'touch' && !event.buttons && event.type !== 'pointerdown') return;
+  const bounds = canvas.getBoundingClientRect();
+  pointer.x = event.clientX - bounds.left;
+  pointer.y = event.clientY - bounds.top;
+  pointer.active = pointer.x >= 0 && pointer.x < width && pointer.y >= 0 && pointer.y < height;
+}
+canvas.addEventListener('pointermove', movePointer);
+canvas.addEventListener('pointerdown', event => {
+  movePointer(event);
+  registerAimClick(event);
+});
+canvas.addEventListener('pointerleave', () => { pointer.active = false; });
+canvas.addEventListener('pointercancel', () => { pointer.active = false; });
+canvas.addEventListener('pointerup', event => { if (event.pointerType === 'touch') pointer.active = false; });
+el('fullscreen').addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await view.requestFullscreen();
+  } catch {
+    setStatus('全屏不可用');
+  }
+});
+el('reaction-reset').addEventListener('click', resetReaction);
+el('aim-reset').addEventListener('click', finishAim);
+reactionButton.addEventListener('pointerdown', event => {
+  if (event.button === 0 && event.isPrimary) actionReaction(event);
+});
+reactionButton.addEventListener('click', event => {
+  if (event.detail === 0 && !keyboardReaction) actionReaction(event);
+});
+reactionButton.addEventListener('keydown', event => {
+  if (![' ', 'Enter'].includes(event.key)) return;
+  event.preventDefault();
+  keyboardReaction = true;
+  if (!event.repeat) actionReaction(event);
+});
+reactionButton.addEventListener('keyup', event => {
+  if (![' ', 'Enter'].includes(event.key)) return;
+  event.preventDefault();
+  keyboardReaction = false;
+});
+reactionButton.addEventListener('blur', () => { keyboardReaction = false; });
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || state !== 'active') return;
+  if (document.pointerLockElement !== canvas) pauseAim();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+  if (state === 'active') pauseAim();
+  if (mode === 'reaction' && ['waiting', 'go'].includes(reaction.phase)) {
+    cancelAnimationFrame(reactionFrame);
+    showReaction('hit', '测试已暂停', '点击重新开始本次计时。');
+  }
+});
+for (const [key, input] of Object.entries(settings)) {
+  input.addEventListener('input', () => {
+    showSettings();
+    if (['size', 'distance'].includes(key)) preview();
+    if (key === 'reactionCount' && reaction.phase === 'ready') resetReaction();
+    renderStats();
+  });
+  input.addEventListener('change', () => {
+    if (key === 'sensitivity') normalizeNumber(key, 0.35);
+    if (key === 'dpi') normalizeNumber(key, 800);
+    showSettings();
+    saveSettings();
+    renderStats();
+  });
+}
+
+function frame(now) {
+  if (mode !== 'reaction') {
+    if (startPending) beginAim(now);
+    const highlighted = state === 'active' && updateAim(now);
+    if (dirty) draw(highlighted);
+    if (feedbackUntil && now >= feedbackUntil) setFeedback('');
+  }
+  requestAnimationFrame(frame);
+}
+
+restoreSettings();
+chooseMode('balls');
+new ResizeObserver(resize).observe(el('view').querySelector('.stage'));
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
